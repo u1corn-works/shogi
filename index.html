@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>将棋 - 2人対戦</title>
+<style>
+:root{--bg:#f3efe6;--ink:#2a2118;--sub:#7a6c5a;--line:#d9cfbd;--card:#fffdf8;--accent:#b2451f;--sel:rgba(40,120,255,.35);--target:rgba(40,160,80,.38);--last:rgba(255,190,40,.35)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;}
+header{text-align:center;padding:14px 10px 4px}
+h1{margin:0;font-size:22px;letter-spacing:.2em}
+#status{margin:6px 0 0;font-size:15px;min-height:1.5em;font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+#status.alert{color:var(--accent);font-weight:700}
+.game{display:grid;gap:12px;justify-content:center;align-items:start;padding:10px;
+  grid-template-columns:minmax(0,520px);grid-template-areas:"g" "board" "s" "side"}
+@media (min-width:980px){.game{grid-template-columns:170px minmax(0,520px) 170px 230px;grid-template-areas:"g board s side"}
+  #standG{align-self:start}#standS{align-self:end}}
+.stand{background:url("image/B_駒台1.png") center/cover;border-radius:6px;padding:8px;min-height:72px;box-shadow:0 1px 3px rgba(0,0,0,.25);border:3px solid transparent}
+#standG{grid-area:g}#standS{grid-area:s;background-image:url("image/B_駒台2.png")}
+.stand.active{border-color:var(--accent)}
+.stand h2{margin:0 0 4px;font-size:13px;font-weight:600;color:#4a3a20}
+.hand{display:flex;flex-wrap:wrap;gap:2px}
+.hp{position:relative;border:0;background:none;padding:0;width:44px;height:47px;cursor:pointer;border-radius:4px}
+.hp img{width:100%;height:100%}
+.hp b{position:absolute;right:-2px;bottom:-2px;background:var(--ink);color:#fff;font:700 11px/16px system-ui;min-width:16px;border-radius:8px;text-align:center}
+.hp.sel{background:var(--sel)}
+.empty{font-size:12px;color:#6b5a3a}
+.boardwrap{grid-area:board;position:relative;width:100%;aspect-ratio:465/496;background:url("image/B_将棋盤＿先手目線.png") center/100% 100% no-repeat;user-select:none}
+#grid{position:absolute;left:5.05%;top:5.14%;width:90%;height:89.3%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr)}
+.cell{border:0;padding:1px;margin:0;background:none;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center}
+.cell img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.cell.last{background:var(--last)}
+.cell.sel{background:var(--sel)}
+.cell.target::after{content:"";position:absolute;inset:0;background:var(--target)}
+.cell.target:empty::after{inset:38%;border-radius:50%;background:rgba(40,160,80,.6)}
+.cell.checked{background:rgba(220,40,40,.4)}
+.side{grid-area:side;font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.btns button{flex:1;white-space:nowrap;padding:8px 10px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+.btns button:disabled{opacity:.4;cursor:default}
+.kifubox{background:var(--card);border:1px solid var(--line);border-radius:8px}
+.kifubox h2{margin:0;padding:8px 10px;font-size:13px;border-bottom:1px solid var(--line)}
+#kifu{list-style:none;margin:0;padding:6px 10px;height:220px;overflow:auto;font-size:14px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+#kifu span{display:inline-block;width:2.4em;color:var(--sub);font-size:12px;font-family:system-ui}
+details{margin-top:10px;font-size:13px;color:var(--sub);line-height:1.7}
+details a{color:var(--accent)}
+dialog{border:0;border-radius:12px;padding:20px;text-align:center;font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog p{margin:0 0 14px;font-size:16px}
+.choice{display:flex;gap:12px;justify-content:center}
+.choice button,#again,#closeResult{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;cursor:pointer;font-size:14px}
+#again{display:inline-block;background:var(--accent);color:#fff;border:0;margin-right:6px}
+#closeResult{display:inline-block}
+</style>
+</head>
+<body>
+<header>
+  <h1>将棋</h1>
+  <p id="status"></p>
+</header>
+
+<div class="game">
+  <section class="stand" id="standG"><h2>△ 後手の持ち駒</h2><div class="hand" id="handG"></div></section>
+  <div class="boardwrap"><div id="grid"></div></div>
+  <section class="stand" id="standS"><h2>▲ 先手の持ち駒</h2><div class="hand" id="handS"></div></section>
+
+  <aside class="side">
+    <div class="btns">
+      <button id="undo">待った</button>
+      <button id="resign">投了</button>
+      <button id="reset">最初から</button>
+    </div>
+    <div class="kifubox"><h2>棋譜</h2><ol id="kifu"></ol></div>
+    <details>
+      <summary>遊び方</summary>
+      1台の画面で2人が交互に指す対面対戦です。駒をクリック（タップ）すると指せるマスが緑で表示されます。
+      持ち駒は駒台の駒を選んでから打つ場所を選びます。<br>
+      二歩・行き場のない駒・打ち歩詰め・王手放置は指せません。詰んだ時点で終局します。<br>
+      元は Python（tkinter + UDP通信）で作ったネット対戦版です →
+      <a href="https://github.com/u1corn-works/shogi">ソースコード</a>
+    </details>
+  </aside>
+</div>
+
+<dialog id="promote">
+  <p>成りますか？</p>
+  <div class="choice"><button id="promYes"></button><button id="promNo"></button></div>
+</dialog>
+
+<dialog id="result">
+  <p id="resultText"></p>
+  <button id="again">もう一局</button><button id="closeResult">盤面を見る</button>
+</dialog>
+
+<script src="shogi.js"></script>
+</body>
+</html>
