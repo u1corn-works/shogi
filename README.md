@@ -1,6 +1,6 @@
 # 将棋
 
-**▶ ブラウザで遊ぶ: https://u1corn-works.github.io/shogi/**
+**▶ ブラウザで遊ぶ: https://u1corn-works.com/shogi/**
 
 1台の画面で2人が交互に指す将棋。駒をタップすると指せるマスが表示され、持ち駒は駒台から選んで打つ。
 
